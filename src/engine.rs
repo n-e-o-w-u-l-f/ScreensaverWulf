@@ -12,6 +12,7 @@ use ttfx::{
 };
 
 use crate::{
+    neowulf::Sequence,
     options::Options,
     vt::{self, Cell},
 };
@@ -22,10 +23,15 @@ struct RunningEffect {
     name: String,
 }
 
+enum Playback {
+    Ttfx(RunningEffect),
+    NeowulF(Sequence),
+}
+
 pub struct Animation {
     input: String,
     options: Options,
-    running: RunningEffect,
+    playback: Playback,
     cells: Vec<Cell>,
     pending_frame: Option<String>,
     cols: i32,
@@ -36,11 +42,11 @@ impl Animation {
     pub fn new(input: String, options: Options, cols: i32, rows: i32) -> Result<Self> {
         let cols = cols.max(1);
         let rows = rows.max(1);
-        let running = build_effect(&input, &options, cols, rows)?;
+        let playback = build_playback(&input, &options, cols, rows)?;
         Ok(Self {
             input,
             options,
-            running,
+            playback,
             cells: vec![Cell::default(); cols as usize * rows as usize],
             pending_frame: None,
             cols,
@@ -58,7 +64,7 @@ impl Animation {
         self.cells
             .resize(cols as usize * rows as usize, Cell::default());
         self.pending_frame = None;
-        self.running = build_effect(&self.input, &self.options, cols, rows)?;
+        self.playback = build_playback(&self.input, &self.options, cols, rows)?;
         Ok(())
     }
 
@@ -71,30 +77,34 @@ impl Animation {
 
     /// Advances the simulation while deferring VT parsing until presentation.
     pub fn advance_deferred(&mut self) -> Result<()> {
-        self.pending_frame = Some(self.next_frame()?);
+        match &mut self.playback {
+            Playback::NeowulF(sequence) => sequence.advance(),
+            Playback::Ttfx(running) => {
+                let frame = match running.effect.next_frame(&mut running.ctx) {
+                    Some(frame) => frame,
+                    None => {
+                        *running = build_effect(&self.input, &self.options, self.cols, self.rows)?;
+                        running.effect.next_frame(&mut running.ctx).ok_or_else(|| {
+                            anyhow!("ttfx effect '{}' produced no frame", running.name)
+                        })?
+                    }
+                };
+                self.pending_frame = Some(frame);
+            }
+        }
         Ok(())
     }
 
     /// Rasterizes the latest deferred frame, if any.
     pub fn rasterize_pending(&mut self) -> Result<bool> {
+        if let Playback::NeowulF(sequence) = &mut self.playback {
+            return Ok(sequence.render(&mut self.cells));
+        }
         let Some(frame) = self.pending_frame.take() else {
             return Ok(false);
         };
         vt::raster(frame.as_bytes(), &mut self.cells, self.cols, self.rows)
             .map_err(anyhow::Error::msg)
-    }
-
-    fn next_frame(&mut self) -> Result<String> {
-        match self.running.effect.next_frame(&mut self.running.ctx) {
-            Some(frame) => Ok(frame),
-            None => {
-                self.running = build_effect(&self.input, &self.options, self.cols, self.rows)?;
-                self.running
-                    .effect
-                    .next_frame(&mut self.running.ctx)
-                    .ok_or_else(|| anyhow!("ttfx effect '{}' produced no frame", self.running.name))
-            }
-        }
     }
 
     pub fn cells(&self) -> &[Cell] {
@@ -110,7 +120,23 @@ impl Animation {
     }
 
     pub fn effect_name(&self) -> &str {
-        &self.running.name
+        match &self.playback {
+            Playback::Ttfx(running) => &running.name,
+            Playback::NeowulF(sequence) => sequence.name(),
+        }
+    }
+}
+
+fn build_playback(input: &str, options: &Options, cols: i32, rows: i32) -> Result<Playback> {
+    if options.neowulf {
+        Ok(Playback::NeowulF(Sequence::new(
+            input,
+            cols,
+            rows,
+            options.seed,
+        )))
+    } else {
+        Ok(Playback::Ttfx(build_effect(input, options, cols, rows)?))
     }
 }
 

@@ -6,6 +6,7 @@ use anyhow::{Context, Result, bail};
 pub struct Options {
     pub force: bool,
     pub headless: bool,
+    pub neowulf: bool,
     pub input_path: Option<PathBuf>,
     pub effect: Option<String>,
     pub cols: i32,
@@ -28,6 +29,7 @@ impl Default for Options {
         Self {
             force: false,
             headless: false,
+            neowulf: false,
             input_path: None,
             effect: None,
             cols: 0,
@@ -104,6 +106,7 @@ fn parse_from(args: impl IntoIterator<Item = String>) -> Result<Option<Options>>
                 );
             }
             "--headless" => out.headless = true,
+            "--neowulf" => out.neowulf = true,
             "--frames" => {
                 let value = int("--frames", take("--frames")?)?;
                 out.frames = value.max(0) as usize;
@@ -170,6 +173,7 @@ Frames are committed only after content invalidation and compositor readiness.
   --no-eol                omit trailing newline (default on)
   --no-restore-cursor     leave cursor hidden (default on)
   --seed N                deterministic RNG
+  --neowulf               run the procedural NeowulF sequence
   --headless              no Wayland; for tests
   --frames N              headless only (default 30)
   --cols N --rows N       headless canvas (default 80x24)

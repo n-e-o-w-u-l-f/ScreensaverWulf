@@ -1,0 +1,16 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="ScreensaverWulf" Manufacturer="ScreensaverWulf"
+           Version="0.1.0" Scope="perMachine"
+           UpgradeCode="AA8ECFDA-C83D-4811-B182-3E8AD6552019">
+    <MajorUpgrade DowngradeErrorMessage="A newer ScreensaverWulf is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+    <StandardDirectory Id="$(var.SystemDirectory)">
+      <Component Id="Saver" Guid="*" Bitness="$(var.ComponentBitness)">
+        <File Source="$(var.SaverBinary)" Name="ScreensaverWulf.scr" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+    <Feature Id="ScreensaverWulf">
+      <ComponentRef Id="Saver" />
+    </Feature>
+  </Package>
+</Wix>

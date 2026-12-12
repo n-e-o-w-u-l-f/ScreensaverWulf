@@ -21,3 +21,8 @@ id_ecdsa
 *.swo
 *~
 .DS_Store
+/portable/target/
+/dist/
+/packaging/arch/pkg/
+/packaging/arch/src/
+/ARBEITSLOG.md

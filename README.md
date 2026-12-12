@@ -1,47 +1,60 @@
-# omarchy-screensaver
+# ScreensaverWulf
 
-The [Omarchy](https://omarchy.org) screensaver: a native Wayland overlay on every display that animates your branding text with [ttfx](https://github.com/omacom/ttfx) effects. A key press, click, scroll or mouse movement dismisses it.
+Acht animierte NeowulF-Szenen. Der importierte Omarchy-Renderer stammt von [omarchy-screensaver](https://github.com/omacom/omarchy-screensaver/tree/b3026b63999908bf424eae62194aa95df5e4d24c). Der ursprüngliche Quellpatch liegt unter `packaging/neowulf.patch`. Der SDL2-Renderer in `portable/` nutzt dieselbe Szenenlogik und rendert die Zeichen als geometrische Formen.
 
-## In Omarchy
+## Starten
 
-Omarchy installs it as the `omarchy-screensaver` package, at `/usr/lib/omarchy-screensaver/omarchy-screensaver`, and starts it through `omarchy-launch-screensaver`, both when the session goes idle and from _System > Screensaver_. It:
+`screensaverwulf` öffnet auf Unix ein Vollbild. Tastendruck, Mausklick oder Mausbewegung schließen es. Mit `screensaverwulf --windowed` öffnet sich ein verschiebbares Fenster. Unter X11 kann XScreenSaver den Leerlaufstart und die Fenster pro Bildschirm übernehmen. Dazu den absoluten Programmpfad in die XScreenSaver-Programmliste aufnehmen. Auf Wayland sind diese Funktionen im portablen Renderer offen. Für Omarchy steht zusätzlich der ursprüngliche Wayland-Renderer zur Verfügung.
 
-- draws the text in `~/.config/omarchy/branding/screensaver.txt`, falling back to the bundled `assets/screensaver.txt`
-- stays off while the `screensaver-off` toggle is set (`omarchy toggle screensaver`), or while the session is locked
-- maps one layer surface per display under the namespace `org.omarchy.screensaver`, which is how Omarchy's tools find it
-- runs one instance at a time, and on Hyprland hides the cursor while it is up and restores it when it exits
-- appears and disappears at once, exiting on input, `SIGTERM`, `SIGINT`, `SIGHUP` or `SIGQUIT`
-
-## Options
-
-```bash
-omarchy-launch-screensaver [force] [options]
+```sh
+cargo build --locked --release
+target/release/omarchy-launch-screensaver force --neowulf --input assets/neowulf.txt
 ```
 
-- `force`: start even when the toggle is set or the session is locked
-- `--input PATH`: draw this file instead of the branding text
-- `--effect NAME`: pin one effect instead of picking at random; the names are ttfx's effects (`ttfx --help`)
-- `--include-effects LIST`, `--exclude-effects LIST`: narrow the random pick
-- `--seed N`: repeat the same effect and animation
-- `--headless --frames N --cols N --rows N`: render without a display, for tests
+## Pakete und Zielsysteme
 
-`--help` lists the rest.
+| Ziel | Paket | Stand |
+| --- | --- | --- |
+| Arch Linux x86_64 | `.pkg.tar.zst` für pacman | Lokal gebaut und geprüft |
+| Debian amd64 | `.deb` für APT | Build und Installationsprüfung in GitHub Actions |
+| Debian i386, armel, armhf, arm64, ppc64el, riscv64, s390x | `.deb` | Native Toolchain und ABI je Debian-Version prüfen |
+| Windows 10 und 11 x86/x64/Arm64 | `.msi` mit `.scr` | Build-Matrix in GitHub Actions. Windows 11 nutzt x64 oder Arm64 als Betriebssystemarchitektur |
+| Windows 7 x86/x64 | `.msi` vorgesehen | Separater Rust-Win7-Target, SDL2-Build und Laufzeittest offen |
+| NetBSD | `.tgz` für `pkg_add` | Nativer Build und Installation in GitHub Actions |
+| FreeBSD | Paket für `pkg add` | Nativer Build und Installation in GitHub Actions |
+| IA-64 (Itanium) | Offen | Der verwendete Rust-Compiler bietet hierfür kein Ziel |
 
-## Build and test
+Debian 13 unterstützt armel nur bei Upgrades und i386 als Ko-Architektur auf amd64. Für weitere CPU- und Betriebssystemkombinationen gelten die jeweiligen Ziel-ABIs und verfügbaren Toolchains. [Debian-Architekturen](https://www.debian.org/releases/trixie/) · [Rust-Zielplattformen](https://doc.rust-lang.org/rustc/platform-support.html)
 
-Building needs Rust, `pkg-config` and libxkbcommon. Running it needs a compositor with `wlr-layer-shell`, such as Hyprland, and a monospace font: JetBrains Mono Nerd Font, or the closest monospace font `fc-match` finds.
+## Paketbau
 
-```bash
-make                                  # build/rust/release/omarchy-launch-screensaver
-make check                            # the test suite; needs no compositor
-make benchmark                        # render benchmark, checked byte-for-byte against a full redraw
-make install PREFIX="$HOME/.local"    # as $PREFIX/bin/omarchy-launch-screensaver, outside Omarchy's package
+Auf Arch Linux mit installiertem `base-devel`, `cargo` und `sdl2-compat` im Checkout ausführen.
+
+```sh
+mkdir -p dist
+PKGDEST="$PWD/dist" makepkg -D packaging/arch
+sudo pacman -U dist/screensaverwulf-*.pkg.tar.zst
 ```
 
-To release, bump the version in `Cargo.toml`, run `cargo update -p omarchy-launch-screensaver` so `Cargo.lock` agrees, commit both, tag `v<version>`, and publish a GitHub release for the tag that is neither a draft nor a prerelease. omarchy-pkgs picks up new releases and builds the package from source. [LEARNINGS.md](LEARNINGS.md) explains how rendering and presentation work.
+Auf Debian mit Cargo, CMake, `dpkg-dev` und `libsdl2-dev` bauen. CPack ermittelt die Laufzeitabhängigkeiten aus dem ABI des Buildsystems.
 
-## Credits
+```sh
+cargo build --locked --release --manifest-path portable/Cargo.toml
+cmake -S packaging/debian -B build/deb \
+  -DSCREENSAVERWULF_BINARY="$PWD/portable/target/release/screensaverwulf" \
+  -DDEB_ARCH="$(dpkg --print-architecture)"
+cpack --config build/deb/CPackConfig.cmake -B dist
+sudo apt install ./dist/screensaverwulf_*.deb
+```
 
-Written by [Tobi Lütke](https://github.com/tobi). Built on [ttfx](https://github.com/omacom/ttfx), [Smithay Client Toolkit](https://github.com/Smithay/client-toolkit) and [fontdue](https://github.com/mooman219/fontdue).
+Auf FreeBSD bzw. NetBSD SDL2 aus der jeweiligen Paketquelle installieren und den portablen Renderer nativ mit Cargo bauen. Die Paketskripte erwarten den Pfad zur fertigen Binärdatei und ein Ausgabe-Verzeichnis. Das FreeBSD-Paket lässt sich mit `pkg add`, das NetBSD-Paket mit `pkg_add` installieren.
 
-MIT; see [LICENSE](LICENSE).
+```sh
+cargo build --locked --release --manifest-path portable/Cargo.toml
+# Je nach Zielsystem freebsd oder netbsd einsetzen.
+sh packaging/freebsd/package.sh portable/target/release/screensaverwulf dist
+```
+
+Unter Windows den MSI-Installer der passenden Architektur verwenden. Die `.scr`-Datei lässt sich anschließend in den Windows-Bildschirmschonereinstellungen auswählen. Die CI baut mit Rust, statisch eingebundenem SDL2 und WiX. Windows 7 benötigt einen gesonderten Build und eine eigene Laufzeitprüfung.
+
+Der lizenzierte Upstream-Hinweis steht in [LICENSE](LICENSE).
