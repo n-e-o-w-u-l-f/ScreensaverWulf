@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=ScreensaverWulf Settings
+Name[de]=ScreensaverWulf-Einstellungen
+Exec=screensaverwulf --configure
+Terminal=false
+Categories=Settings;DesktopSettings;

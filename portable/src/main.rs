@@ -15,7 +15,8 @@ mod neowulf;
 #[allow(dead_code)]
 mod vt;
 
-const ART: &str = include_str!("../../assets/neowulf.txt");
+mod configure;
+mod text;
 
 #[derive(PartialEq)]
 enum Mode {
@@ -54,7 +55,7 @@ fn parse_mode() -> Result<Mode, String> {
     match option {
         "/s" | "-s" => Ok(Mode::Fullscreen),
         "--windowed" => Ok(Mode::Windowed),
-        "/c" | "-c" => Ok(Mode::Configure),
+        "/c" | "-c" | "--configure" => Ok(Mode::Configure),
         "/p" | "-p" => {
             let value = if value.is_empty() {
                 args.next().ok_or("Preview requires a window handle")?
@@ -117,15 +118,15 @@ fn run() -> Result<(), String> {
     {
         return Err("The host window requires the Windows or X11 video driver".into());
     }
+    let path = text::config_path();
     if mode == Mode::Configure {
-        return sdl2::messagebox::show_simple_message_box(
-            sdl2::messagebox::MessageBoxFlag::INFORMATION,
-            "ScreensaverWulf",
-            "The eight NeowulF scenes play automatically.",
-            None,
-        )
-        .map_err(|error| error.to_string());
+        let path = path.ok_or("Kein Konfigurationsverzeichnis gefunden")?;
+        return configure::edit(&sdl, &video, &path);
     }
+    let settings = path
+        .and_then(|path| text::Settings::load(&path).ok())
+        .unwrap_or_default();
+    let art = settings.art(&text::Fonts::load()?);
     let mut builder = video.window("ScreensaverWulf", 960, 540);
     builder.position_centered().resizable();
     let window = match mode {
@@ -151,7 +152,7 @@ fn run() -> Result<(), String> {
     let interval = Duration::from_secs_f64(1.0 / f64::from(engine::FRAME_RATE));
     let mut geometry = (0, 0);
     let mut cells = Vec::new();
-    let mut sequence = neowulf::Sequence::new(ART, 1, 1, None);
+    let mut sequence = neowulf::Sequence::new(&art, 1, 1, None);
     loop {
         for event in events.poll_iter() {
             match event {
@@ -175,14 +176,14 @@ fn run() -> Result<(), String> {
             }
         }
         let (width, height) = canvas.output_size()?;
-        let w = (width / 140).max(2);
+        let w = (width / 200).max(2);
         let h = w * 2;
         let cols = (width / w).max(1);
         let rows = (height / h).max(1);
         if geometry != (cols, rows) {
             geometry = (cols, rows);
             cells = vec![vt::Cell::default(); (cols * rows) as usize];
-            sequence = neowulf::Sequence::new(ART, cols as i32, rows as i32, None);
+            sequence = neowulf::Sequence::new(&art, cols as i32, rows as i32, None);
         }
         let now = Instant::now();
         if now >= next {

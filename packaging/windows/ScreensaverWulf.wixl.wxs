@@ -1,0 +1,29 @@
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="*" Name="ScreensaverWulf" Language="1033" Version="0.2.0"
+           Manufacturer="ScreensaverWulf" UpgradeCode="AA8ECFDA-C83D-4811-B182-3E8AD6552019">
+    <Package InstallerVersion="200" Compressed="yes" InstallScope="perMachine" />
+    <MajorUpgrade DowngradeErrorMessage="A newer ScreensaverWulf is already installed." />
+    <Media Id="1" Cabinet="ScreensaverWulf.cab" EmbedCab="yes" />
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="$(var.SystemDirectory)">
+        <Component Id="Saver" Guid="$(var.SaverGuid)" Win64="$(var.Win64)">
+          <File Id="Screensaver" Source="ScreensaverWulf.scr" KeyPath="yes" />
+        </Component>
+      </Directory>
+      <Directory Id="CommonAppDataFolder">
+        <Directory Id="LicensesFolder" Name="ScreensaverWulf">
+          <Component Id="Licenses" Guid="868E3C19-36D8-4828-B0F4-599823951C9C">
+            <File Id="ProgramLicense" Source="LICENSE" KeyPath="yes" />
+            <File Id="BarlowLicense" Source="barlowcondensed-OFL.txt" />
+            <File Id="PlexLicense" Source="ibmplexmono-OFL.txt" />
+            <File Id="FrakturLicense" Source="unifrakturmaguntia-OFL.txt" />
+          </Component>
+        </Directory>
+      </Directory>
+    </Directory>
+    <Feature Id="ScreensaverWulf" Title="ScreensaverWulf" Level="1">
+      <ComponentRef Id="Saver" />
+      <ComponentRef Id="Licenses" />
+    </Feature>
+  </Product>
+</Wix>

@@ -11,17 +11,29 @@ cargo build --locked --release
 target/release/omarchy-launch-screensaver force --neowulf --input assets/neowulf.txt
 ```
 
+## Text und Stil einstellen
+
+Unter Linux und BSD **ScreensaverWulf-Einstellungen** im Anwendungsmenü öffnen oder `screensaverwulf --configure` ausführen. Unter Windows im Bildschirmschoner-Dialog **Einstellungen** wählen.
+
+- **Eine Zeile** zeigt die Hauptzeile. **Zwei Zeilen** ergänzt einen zentrierten Untertitel.
+- Die Hauptzeile nimmt ein Wort mit bis zu 13 Buchstaben an. Der Untertitel darf bis zu 36 sichtbare Zeichen einschließlich Leerzeichen und Satzzeichen enthalten. Die Grundschriftgröße des Untertitels ist halb so groß.
+- **Fraktur**, **Kompakt** und **Monospace** stehen unabhängig für beide Zeilen zur Wahl. Die Live-Vorschau zeigt die aus Blockzeichen zusammengesetzte Schrift. Zeichen außerhalb der verfügbaren Schriften erscheinen als Fragezeichen.
+- Wer eine eigene **Tannenberg Fett UNZ1**-Schriftdatei besitzt, kann sie als `TannenbergFettUNZ1.ttf` neben `text.conf` ablegen. Danach erscheint **Tannenberg** in beiden Stilwahlen. Die mitgelieferten Schriften und ihre Lizenzen liegen in [assets/fonts](assets/fonts).
+
+**Speichern** übernimmt die Auswahl für die nächsten Starts. Die Datei liegt unter `$XDG_CONFIG_HOME/screensaverwulf/text.conf`, standardmäßig unter `~/.config/screensaverwulf/`. Windows verwendet `%APPDATA%\screensaverwulf\text.conf`.
+
 ## Pakete und Zielsysteme
 
 | Ziel | Paket | Stand |
 | --- | --- | --- |
 | Arch Linux x86_64 | `.pkg.tar.zst` für pacman | Lokal gebaut und geprüft |
-| Debian amd64 | `.deb` für APT | Build und Installationsprüfung in GitHub Actions |
-| Debian i386, armel, armhf, arm64, ppc64el, riscv64, s390x | `.deb` | Native Toolchain und ABI je Debian-Version prüfen |
-| Windows 10 und 11 x86/x64/Arm64 | `.msi` mit `.scr` | Build-Matrix in GitHub Actions. Windows 11 nutzt x64 oder Arm64 als Betriebssystemarchitektur |
-| Windows 7 x86/x64 | `.msi` vorgesehen | Separater Rust-Win7-Target, SDL2-Build und Laufzeittest offen |
-| NetBSD | `.tgz` für `pkg_add` | Nativer Build und Installation in GitHub Actions |
-| FreeBSD | Paket für `pkg add` | Nativer Build und Installation in GitHub Actions |
+| Debian amd64 | `.deb` für APT | Paketbau und Prüfung in Debian 12 |
+| Debian i386, armhf, arm64, ppc64el | `.deb` | Debian 12, Cross-Build und QEMU-Start |
+| Debian armel, riscv64, s390x | `.deb` | Debian 13, Cross-Build und QEMU-Start |
+| Windows 10 und 11 x86/x64/Arm64 | `.msi` mit `.scr` | x86/x64 per MinGW und wixl. Arm64-Rezept für WiX. Windows 11 nutzt x64 oder Arm64 als Betriebssystemarchitektur |
+| Windows 7 x86/x64 | `.msi` | Separater Rust-Win7-Target. Laufzeitprüfung auf Windows 7 offen |
+| NetBSD | `.tgz` für `pkg_add` | Natives Paketskript vorhanden. Build und Installation offen |
+| FreeBSD | Paket für `pkg add` | Natives Paketskript vorhanden. Build und Installation offen |
 | IA-64 (Itanium) | Offen | Der verwendete Rust-Compiler bietet hierfür kein Ziel |
 
 Debian 13 unterstützt armel nur bei Upgrades und i386 als Ko-Architektur auf amd64. Für weitere CPU- und Betriebssystemkombinationen gelten die jeweiligen Ziel-ABIs und verfügbaren Toolchains. [Debian-Architekturen](https://www.debian.org/releases/trixie/) · [Rust-Zielplattformen](https://doc.rust-lang.org/rustc/platform-support.html)
@@ -55,6 +67,6 @@ cargo build --locked --release --manifest-path portable/Cargo.toml
 sh packaging/freebsd/package.sh portable/target/release/screensaverwulf dist
 ```
 
-Unter Windows den MSI-Installer der passenden Architektur verwenden. Die `.scr`-Datei lässt sich anschließend in den Windows-Bildschirmschonereinstellungen auswählen. Die CI baut mit Rust, statisch eingebundenem SDL2 und WiX. Windows 7 benötigt einen gesonderten Build und eine eigene Laufzeitprüfung.
+Unter Windows den MSI-Installer der passenden Architektur verwenden. Die `.scr`-Datei lässt sich anschließend in den Windows-Bildschirmschonereinstellungen auswählen. Der Build bindet SDL2 statisch ein. Unter Debian erzeugt `packaging/windows/cross-package.sh` mit CMake, MinGW (GCC und G++), Rustup, wixl und msitools ein MSI für `x64`, `x86`, `win7-x64` oder `win7-x86`. Windows 7 nutzt dabei einen gesonderten Rust-Build mit Nightly und `rust-src`.
 
 Der lizenzierte Upstream-Hinweis steht in [LICENSE](LICENSE).

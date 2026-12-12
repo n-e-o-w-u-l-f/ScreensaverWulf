@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(ScreensaverWulfPackaging VERSION 0.1.0 LANGUAGES NONE)
+project(ScreensaverWulfPackaging VERSION 0.2.0 LANGUAGES NONE)
 
 if(NOT EXISTS "${SCREENSAVERWULF_BINARY}" OR NOT DEB_ARCH MATCHES "^[a-z0-9]+$")
   message(FATAL_ERROR "Supply SCREENSAVERWULF_BINARY and the Debian DEB_ARCH")
@@ -8,6 +8,9 @@ endif()
 
 install(PROGRAMS "${SCREENSAVERWULF_BINARY}" DESTINATION bin RENAME screensaverwulf)
 install(FILES ../../LICENSE DESTINATION share/doc/screensaverwulf RENAME copyright)
+file(GLOB FONT_LICENSES "${CMAKE_CURRENT_SOURCE_DIR}/../../assets/fonts/*-OFL.txt")
+install(FILES ${FONT_LICENSES} DESTINATION share/doc/screensaverwulf)
+install(FILES ../screensaverwulf-configure.desktop DESTINATION share/applications)
 set(CPACK_GENERATOR DEB)
 set(CPACK_PACKAGING_INSTALL_PREFIX /usr)
 set(CPACK_PACKAGE_NAME screensaverwulf)
